@@ -20,20 +20,30 @@
   `devices['Pixel 5']`, mode sombre) des pages modifiées ; fenêtres Tk sous Xvfb ; regarder les
   captures, pas seulement les tests.
 
-## Interfaces professionnelles (B2B, outils d'analyste, plateforme commerciale)
-Style d'institut d'études : sobre, sérieux, rien d'enfantin. **Aucun motif d'interface « IA »** :
-- accroche en antithèse ou formule de vente (« Découvrez », « Boostez », « pas une simple… ») ;
-- accueil en deux colonnes texte + visuel encadré ; intro grise agrandie + deux boutons ;
-- grille de 3-4 colonnes « points forts » avec icônes ; cartes arrondies ombrées en grille ;
-- surtitre + titre + sous-titre ; petites capitales espacées ; questions rhétoriques ;
-- encadrés colorés à liseré ; pastilles et badges de couleur devant les états ;
-- palettes « IA » (crème + terracotta, dégradé violet-bleu, sombre + néon) ; ombres, dégradés,
-  coins très arrondis, effet verre ; émojis et symboles décoratifs (✓ → ★) ;
-- même bouton répété partout ; sections de même hauteur séparées par des filets ;
-- politesses d'interface (« Bienvenue ! »).
-Ce qui fait professionnel : le contenu réel d'abord (publications datées, tarifs, contact), une
-couleur, une police, hiérarchie par taille et graisse, tableaux nets, figures numérotées avec
-légende et source, mentions légales et conditions faciles à trouver.
+## Sites commerciaux et interfaces professionnelles (B2B)
+**Site de vente** (décision du 07/12/2026, en remplacement du style « institut d'études », jugé trop
+proche d'une page de conditions) : **style produit moderne et attirant**, sur le modèle des sites de
+logiciels récents (référence donnée : superior-template.framer.website, s'en inspirer sans copier
+ses textes ni ses images) :
+- grand titre centré, une phrase grise dessous, beaucoup de blanc ; boutons noirs arrondis (et un
+  bouton à contour) ;
+- panneaux gris clair arrondis qui **montrent le produit** : aperçus de rapports, graphiques,
+  indicateurs, avec des données d'exemple **signalées comme inventées** ;
+- peu de surtitres ; police du système ; mode sombre ; une ou deux couleurs pour les données.
+**Peu bavard sur la méthode** (pour ne pas être copié) : le public voit les garanties (échantillon,
+données personnelles, relecture humaine, sous-traitants annoncés), le « comment » détaillé est
+communiqué sur demande (devis). Les mentions honnêtes obligatoires restent publiques ; les
+conditions de vente ont leur propre page, liée au formulaire de commande.
+**Toujours proscrit** :
+- faux logos de clients, faux témoignages, chiffres de clients ou résultats inventés présentés comme
+  réels ;
+- formules de vente creuses (« Découvrez », « Boostez », « Libérez », « révolution ») et politesses
+  d'interface (« Bonjour, … ») ;
+- petites capitales espacées ; dégradés, effet verre, ombres portées ; palettes « IA » (crème +
+  terracotta, violet-bleu en dégradé, sombre + néon) ; émojis et symboles décoratifs (✓ → ★) ;
+- encadrés colorés à liseré ; pastilles de couleur seules pour dire un état (toujours un mot).
+**Outils internes** (administration, outil d'analyste) : sobres et denses ; le contenu réel d'abord,
+tableaux nets.
 Grille complète pour le juge : `juge/references/ui-sans-motifs-ia.md`.
 
 ## Interfaces pour enfants et jeunes (apprentissage)
