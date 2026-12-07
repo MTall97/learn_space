@@ -628,6 +628,21 @@ répondu `ok`. Relancé tout de suite après, il s'arrête proprement avec « ri
 
 ---
 
+## 07/12/2026 : skills « exigences » et « juge » (sécurité OWASP et CSP)
+
+**Demande de l'utilisateur** : un skill qui regroupe ses préférences et ses exigences (UX, sécurité,
+architecture, code, appel au juge indépendant), commun à ses quatre projets ; ajouter la sécurité
+OWASP et la CSP au juge.
+
+**Fait** (rédigé dans le dépôt `analyse_RS`, copié ici à l'identique) :
+- `.claude/skills/exigences/` : méthode (comprendre, demander, faire, vérifier, consigner, faire
+  juger, rendre compte) et références (UX/UI, sécurité, architecture, code et Git, rigueur). Le
+  `CLAUDE.md` de ce projet prime sur le skill pour ses règles propres ;
+- `.claude/skills/juge/` : procédure du juge indépendant, avec la grille
+  `references/securite-owasp-csp.md` (OWASP Top 10 2025, vérifiée sur owasp.org, et CSP).
+
+**Non vérifié** : le juge n'a pas encore été relancé avec cette grille sur ce projet.
+
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**
