@@ -18,6 +18,8 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
    `docs/AVIS_DU_JUGE.md` s'ils existent. **Poser des questions quand un choix lui revient**
    (offre, prix, design, juridique, données) ou quand la demande est ambiguë, avec une option
    recommandée ; ne pas trancher à sa place.
+   Interface sans consigne de design : aller voir les sites de référence donnés pour le projet
+   (modèles Framer pour les sites de vente) ou lui demander d'abord (`references/ux-ui.md`).
 2. **Charger les références utiles** à la tâche :
    - interface, page, fenêtre, parcours : `references/ux-ui.md` ;
    - serveur, API, formulaire, fichiers reçus, secrets, données personnelles, IA :
