@@ -21,7 +21,11 @@
 - `README.md` : pour l'utilisateur, pas à pas, mots simples.
 - `CLAUDE.md` : contexte et règles pour les agents ; le tenir à jour quand une règle change.
 - `docs/LIMITES.md` : ce qui n'est pas vérifié, daté ; jamais enjolivé.
-- `docs/CARNET_DE_BORD.md` : chaque décision (quoi, pourquoi, comment, écarté, qui décide, vérifié).
+- `docs/CARNET_DE_BORD.md` : chaque décision (quoi, pourquoi, comment, écarté, qui décide, vérifié),
+  et une section « Difficultés, réflexions et solutions » : ce qui a bloqué, ce qu'on a compris, ce
+  qui a été fait, la leçon à retenir.
+- Cahier des charges (`references/cahier-des-charges*.md` du skill `exigences`) : les demandes de
+  l'utilisateur, datées, avec leur état.
 - `docs/AVIS_DU_JUGE.md` : avis du juge tels quels, datés, et suites données.
 
 ## Git

@@ -15,7 +15,9 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
 ## Méthode
 
 1. **Comprendre** : lire `CLAUDE.md`, `README`, `docs/CARNET_DE_BORD.md`, `docs/LIMITES.md` et
-   `docs/AVIS_DU_JUGE.md` s'ils existent. **Poser des questions quand un choix lui revient**
+   `docs/AVIS_DU_JUGE.md` s'ils existent, et le **cahier des charges** (`references/cahier-des-charges.md`,
+   plus `references/cahier-des-charges-<projet>.md` s'il existe) : ce que l'utilisateur a déjà demandé.
+   Ajouter toute nouvelle demande, datée, au cahier qui convient. **Poser des questions quand un choix lui revient**
    (offre, prix, design, juridique, données) ou quand la demande est ambiguë, avec une option
    recommandée ; ne pas trancher à sa place.
    Interface sans consigne de design : aller voir les sites de référence donnés pour le projet
@@ -26,13 +28,17 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
      `references/securite.md` ;
    - nouveau module, dépendance, stockage, découpage local/cloud : `references/architecture.md` ;
    - tout code, test, commit, documentation : `references/code-et-git.md` ;
-   - analyses, chiffres, modèles, données, citations : `references/rigueur.md`.
+   - analyses, chiffres, modèles, données, citations : `references/rigueur.md` ;
+   - rapports, graphiques, tableaux de bord : `references/cahier-des-charges.md` (section
+     « Chiffres, graphiques et rapports »).
 3. **Faire** en respectant ces références, par petites étapes testées.
 4. **Vérifier** avant de dire « fait » : tests du projet, vérification visuelle des pages ou
    fenêtres modifiées (Playwright sur ordinateur, téléphone et mode sombre ; Tk sous Xvfb),
    relecture de son propre diff en cherchant ce qui casserait.
 5. **Consigner** : `docs/CARNET_DE_BORD.md` (quoi, pourquoi, comment en mots simples, ce qui est
-   écarté, qui décide, ce qui est vérifié), `docs/LIMITES.md` pour ce qui n'est pas vérifié.
+   écarté, qui décide, ce qui est vérifié, et les **difficultés rencontrées, réflexions et
+   solutions**), `docs/LIMITES.md` pour ce qui n'est pas vérifié, le cahier des charges pour l'état
+   de chaque demande.
 6. **Faire juger** chaque étape importante (choix techniques, sécurité, architecture, code,
    interface, résultats, offre commerciale) : skill `juge`. Il reçoit le dépôt, le périmètre et
    la consigne d'être sévère, jamais les justifications de l'auteur. Joindre les références de ce

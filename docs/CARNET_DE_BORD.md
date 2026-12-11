@@ -643,6 +643,22 @@ OWASP et la CSP au juge.
 
 **Non vérifié** : le juge n'a pas encore été relancé avec cette grille sur ce projet.
 
+## 11/12/2026 : cahier des charges dans le skill « exigences »
+
+**Demande de l'utilisateur** : ajouter ses nouvelles demandes au skill de développement, comme un
+cahier des charges, et raconter dans le carnet les difficultés rencontrées, les réflexions et les
+solutions.
+
+**Fait** (rédigé dans le dépôt `analyse_RS`, copié ici à l'identique) :
+- `.claude/skills/exigences/references/cahier-des-charges.md` : les demandes valables pour tous ses
+  projets, datées (façon de travailler, interface, chiffres et rapports) ;
+- `SKILL.md` : lire ce cahier avant de commencer, y ajouter chaque nouvelle demande, et noter dans le
+  carnet les difficultés, les réflexions et les solutions ; un cahier propre au projet
+  (`cahier-des-charges-<projet>.md`) peut s'y ajouter, il n'existe pas encore ici.
+
+**Non fait ici** : la section des difficultés de ce carnet et le cahier propre à ce projet n'ont pas
+été rédigés (seulement dans `analyse_RS`).
+
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**
