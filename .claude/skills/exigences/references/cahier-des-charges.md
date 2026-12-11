@@ -52,7 +52,11 @@ Le détail est dans le skill `deploiement`.
 - **Un skill où l'agent étudie comment déployer l'application de façon sécurisée**, ajouté aux
   skills de chaque projet : fait (`deploiement`, séparé de `exigences` : construire et mettre en
   ligne ne se font pas au même moment ; les configurations d'un projet vont dans son dossier
-  `deploiement/`, l'étude dans `docs/DEPLOIEMENT.md`).
+  `deploiement/`, l'étude dans `docs/DEPLOIEMENT.md`). Jugé le 11/12/2026 et corrigé le même jour
+  (Workers et mutualisé, sauvegardes, données personnelles, « qui fait quoi ») ; pas encore relu
+  par un juge neuf.
+- **Variante « admin seulement par WireGuard »** sur un VPS : proposée le 11/12/2026, en attente de
+  sa réponse.
 
 ## Interface et textes
 

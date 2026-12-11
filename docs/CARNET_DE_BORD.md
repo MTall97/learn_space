@@ -716,6 +716,40 @@ PostgreSQL 16 (le compte de l'appli ne peut ni supprimer ni modifier une table) 
 « OK ». **Pas vérifié** : conteneurs lancés (pas de démon Docker), cloudflared, vrai serveur, vrai
 fournisseur d'identité. Le texte du skill lui-même n'a pas encore été jugé.
 
+
+## 11/12/2026 : avis du juge sur le skill « deploiement » et corrections
+
+L'ancien fichier d'avis du skill citait des réglages de défense d'un autre projet de l'utilisateur ;
+il est remplacé par un historique court, sans réglage (les avis complets sont gardés dans un dépôt
+privé). Retirer l'ancien fichier de l'historique Git revient à l'utilisateur.
+
+**Avis du juge sur le skill** (commit `f205e32`) : utilisable comme base supervisée pour un VPS une
+fois corrigées l'injection d'en-têtes de la porte Nginx et la durée de session d'oauth2-proxy ; pas
+seul pour Workers, l'hébergement mutualisé, les sauvegardes et les données personnelles.
+
+**Corrigé le jour même**, dans les quatre dépôts :
+- **porte d'admin** : `rd=$request_uri` au lieu de `$uri`, qui laissait injecter des en-têtes ;
+  session plus courte que le jeton, cookie `__Host-`, PKCE, journal des requêtes coupé ; comment
+  imposer le MFA et d'où vient le rôle ;
+- **« Qui fait quoi »** : l'agent prépare et teste en local ; l'utilisateur tape les commandes sur
+  le serveur et tire les secrets ; actions irréversibles confirmées une à une ; avant un push,
+  vérifier qu'il ne déploie rien et que le dépôt n'est pas public pour un contenu sensible ;
+- **sauvegardes** chiffrées avec une clé publique (la clé privée reste chez l'utilisateur),
+  restauration et cas d'échec essayés ;
+- **Cloudflare Workers et hébergement mutualisé** (`references/plateformes.md`), données
+  personnelles (loi malienne, APDP, journaux), exploitation (mise à jour, retour arrière, rotation
+  des secrets, alertes) ;
+- règle unique pour PBKDF2 dans `exigences`, `juge` et `deploiement` (Workers plafonne à 100 000
+  itérations, lu dans le code de workerd) ; ordre de mise en ligne revu (DNS, serveur de test,
+  pentest avant l'ouverture) ; une commande d'écriture pour chaque fichier.
+
+**Vérifié** (essais en local, pas sur un vrai serveur) : Nginx 1.24 et Caddy 2.8.4 avec le vrai
+oauth2-proxy 7.7.1, un faux fournisseur et Chromium (injection bloquée, paramètres gardés au retour,
+jeton neuf à l'expiration, `//evil.com` ramené sur l'admin, porte arrêtée = refus, journal sans IP) ;
+PostgreSQL 16 (comptes créés par le script Docker, sauvegarde chiffrée puis restaurée) ;
+`systemd-analyze` (4,3 « OK » pour l'appli et oauth2-proxy) ; `docker compose config` ;
+`apt-config`. **Pas vérifié** : conteneurs lancés, cloudflared, rclone, vrai Cloudflare, vrai
+hébergement mutualisé, vrai fournisseur d'identité. Aucun juge neuf n'a encore relu ces corrections.
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**

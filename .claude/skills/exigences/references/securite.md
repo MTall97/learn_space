@@ -18,8 +18,11 @@ copie locale, dans des conteneurs, par l'agent du skill `pentest`.
   l'administration ; pas de page d'erreur bavarde ni de CORS `*` avec cookies.
 - **A03 Chaîne d'approvisionnement** : zéro ou très peu de dépendances, versions bornées,
   verrouillage suivi ; aucun script tiers de CDN sans `integrity` ; actions CI épinglées.
-- **A04 Cryptographie** : codes et mots de passe en PBKDF2 (≥ 100 000 itérations), scrypt ou
-  Argon2, avec sel ; comparaison à temps constant ; aléa cryptographique ; cookies
+- **A04 Cryptographie** : mots de passe en Argon2id (19 Mio, 2 passes), scrypt, bcrypt (coût 10)
+  ou PBKDF2-SHA256 à 600 000 itérations (minimums OWASP), avec sel ; seule exception, Cloudflare
+  Workers, qui refuse PBKDF2 au-delà de 100 000 itérations (`DEFAULT_MAX_PBKDF2_ITERATIONS` de
+  workerd, vu le 11/12/2026) : y garder 100 000 et l'écrire dans `docs/LIMITES.md` ;
+  comparaison à temps constant ; aléa cryptographique ; cookies
   `HttpOnly; Secure; SameSite=Strict`, sessions courtes, invalidées à la déconnexion.
 - **A05 Injection** : SQL préparé uniquement ; `textContent`, jamais `innerHTML` avec une donnée ;
   pas d'`eval` ; échappement selon le contexte (HTML, CSV `= + - @`, en-têtes, chemins).

@@ -1,5 +1,5 @@
 # Faux fournisseur OIDC (rôle de Google ou Microsoft) pour essayer oauth2-proxy en local.
-# Usage : python3 faux_fournisseur_oidc.py PORT  (besoin du paquet cryptography)
+# Usage : python3 faux_fournisseur_oidc.py PORT [DUREE_DU_JETON_EN_S]  (besoin du paquet cryptography)
 # Courriel renvoyé : admin@exemple.ml ; le changer avec GET /choisir?email=...
 # Écrit par le juge du 11/12/2026 ; jetons RS256 signés par une clé tirée au démarrage.
 import json, sys, time, base64, secrets, urllib.parse
@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from cryptography.hazmat.primitives.asymmetric import rsa, padding
 from cryptography.hazmat.primitives import hashes
 PORT = int(sys.argv[1]); ISS = f"http://127.0.0.1:{PORT}"
+DUREE = int(sys.argv[2]) if len(sys.argv) > 2 else 3600
 cle = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 pub = cle.public_key().public_numbers()
 b64 = lambda b: base64.urlsafe_b64encode(b).rstrip(b"=").decode()
@@ -42,9 +43,9 @@ class H(BaseHTTPRequestHandler):
             d = codes.pop(f.get("code"), None)
             if not d: return self.js({"error":"invalid_grant"}, 400)
             now = int(time.time())
-            cl = {"iss":ISS,"aud":d["client_id"],"sub":"u-"+d["email"],"email":d["email"],"email_verified":True,"iat":now,"exp":now+3600}
+            cl = {"iss":ISS,"aud":d["client_id"],"sub":"u-"+d["email"],"email":d["email"],"email_verified":True,"iat":now,"exp":now+DUREE}
             if d["nonce"]: cl["nonce"] = d["nonce"]
-            return self.js({"access_token":"at-"+secrets.token_hex(8),"token_type":"Bearer","expires_in":3600,"id_token":jwt(cl)})
+            return self.js({"access_token":"at-"+secrets.token_hex(8),"token_type":"Bearer","expires_in":DUREE,"id_token":jwt(cl)})
         self.js({"err":"?"}, 404)
     def log_message(self, f, *a): sys.stderr.write("IDP %s\n" % (f % a))
 ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

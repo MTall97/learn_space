@@ -4,6 +4,7 @@
 // Les noms exemple.ml et admin.exemple.ml sont dirigés vers 127.0.0.1.
 // Derrière un proxy sortant (variable HTTPS_PROXY), lancer avec
 // env -u HTTPS_PROXY -u https_proxy node connexion_navigateur.js … (sinon ERR_CONNECTION_RESET).
+// Si require('playwright') échoue : NODE_PATH vers les modules globaux (propre à chaque machine).
 const { chromium } = require('playwright');
 (async () => {
   const adresse = process.argv[2];

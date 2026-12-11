@@ -30,7 +30,8 @@ une protection : le juge l'essaie. Il ne teste que l'instance locale, jamais un 
   `integrity` (SRI). Actions GitHub épinglées. Rien n'est téléchargé puis exécuté sans vérification.
 
 **A04 Défaillances cryptographiques**
-- Mots de passe et codes : dérivation lente (PBKDF2 ≥ 100 000 itérations, scrypt, Argon2) avec sel ;
+- Mots de passe et codes : dérivation lente avec sel (Argon2id, scrypt, bcrypt, ou PBKDF2-SHA256
+  à 600 000 itérations ; 100 000 sur Cloudflare Workers, son plafond, écrit dans les limites) ;
   jamais de hachage simple. Comparaison à temps constant. Jetons aléatoires par
   `crypto.getRandomValues` / `secrets`, jamais `Math.random`.
 - Cookies de session : `HttpOnly; Secure; SameSite=Strict`, durée limitée, invalidés au

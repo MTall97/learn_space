@@ -1,8 +1,10 @@
 # Vérifier un déploiement avant de dire « fait »
 
-Tout se fait en local ou dans des conteneurs, jamais sur la production. Ports d'essai au-dessus de
-30000 ; tout ce qui est lancé est arrêté par son numéro de processus. Fichiers d'essai dans un
-dossier temporaire, hors du dépôt.
+Tout se fait en local ou dans des conteneurs, jamais sur la production. Ports d'essai libres,
+tirés au hasard (par exemple 30000 + hasard), différents de ceux de l'auteur et du juge ; tout ce
+qui est lancé est arrêté par son numéro de processus. Fichiers d'essai dans un dossier temporaire,
+hors du dépôt (PostgreSQL : un dossier que l'utilisateur `postgres` peut traverser, comme
+`/var/tmp/essai_…`, effacé à la fin).
 
 ## 1. Syntaxe, avec le vrai outil et sa version
 
@@ -16,14 +18,21 @@ dossier temporaire, hors du dépôt.
 | ufw | commandes passées au parseur de ufw | — |
 | SQL | `initdb` + `pg_ctl` sous l'utilisateur `postgres` dans un dossier temporaire, port à part | essayer ce qui doit être **refusé** (DROP, ALTER, écriture en lecture seule) |
 | YAML (cloudflared…) | `python3 -c "import yaml; yaml.safe_load(…)"` | dire que cloudflared n'a pas tourné s'il manque |
-| Bloc de commandes | le coller dans un `bash` de test avec des chemins temporaires | vérifier que chaque fichier annoncé est vraiment créé |
+| Bloc de commandes | l'extraire du fichier de référence (pas le recopier), remplacer chemins et ports, le lancer avec `bash -e` | vérifier que chaque fichier annoncé est vraiment créé et que chaque contrôle (`grep`, `nginx -t`) passe |
+| apt (`apt.conf.d`) | `APT_CONFIG` vers un fichier qui pose `Dir::Etc::parts` sur un dossier d'essai, puis `apt-config dump` | la valeur attendue l'emporte sur `50unattended-upgrades` |
+| Sauvegarde | script lancé sur PostgreSQL d'essai, `age -d` avec la clé privée, `pg_restore` dans une base vide | compter les lignes ; essayer l'échec (base inconnue) : code d'erreur et aucun fichier laissé |
+| `.gitignore` | dépôt d'essai, `git add -A` puis `git status --short` | aucun secret ni `.cfg` réel proposé |
 
 ## 2. Lancer, avec une fausse appli et une fausse porte
 
 `scripts/fausse_appli.py` derrière le proxy montre ce qui arrive vraiment à l'appli. À essayer :
 
 - chemins d'admin sur le site public : `/admin`, `/ADMIN`, `/Admin/x`, `/api/admin`, `/\admin`,
-  `/api\admin`, `/%5Capi%5Cadmin`, `/%61dmin`, `//admin`, `/x/../admin` → 404 ;
+  `/api\admin`, `/%5Capi%5Cadmin`, `/%61dmin`, `//admin`, `/x/../admin` → 404 (curl `--path-as-is`),
+  sous Nginx **et** sous Caddy, plus les routes d'admin propres à l'appli (`/v1/admin`…) ;
+- injection d'en-têtes : `curl --http1.1 -D - "https://admin…/x%0d%0aSet-Cookie:%20pirate=1"` → la
+  ligne `Set-Cookie: pirate=1` ne doit pas apparaître (seulement encodée dans `Location`) ;
+- journal d'accès : ni IP, ni paramètres d'adresse (`code=`) ;
 - `X-Forwarded-For` et `Authorization` forgés → remplacés ;
 - `Host` inconnu (en HTTP et en TLS) → refusé ;
 - limite de débit → 429 au bon moment, sans plus de requêtes que nécessaire ;
@@ -40,13 +49,23 @@ curl et une fausse porte ne voient ni la CSP ni les redirections réelles (erreu
 2. Proxy et fausse appli lancés, puis
    `node scripts/connexion_navigateur.js https://admin.exemple.ml:<port>/admin/tableau` (derrière un
    proxy sortant : `env -u HTTPS_PROXY -u https_proxy node …`, sinon la connexion est coupée).
-3. Attendu : adresse finale = page demandée, `authorization: Bearer eyJ…` reçu par l'appli, aucune
-   erreur de CSP dans la console. Essayer aussi un courriel hors de la liste (`/choisir?email=…`) :
-   refus.
+3. Attendu : adresse finale = page demandée **avec ses paramètres**, `authorization: Bearer eyJ…`
+   reçu par l'appli, aucune erreur de CSP dans la console, cookie `__Host-…` `Secure` `SameSite=Lax`.
+   Essayer aussi :
+   - un courriel hors de la liste (`/choisir?email=…`) : refus ;
+   - `https://admin…//evil.com/x` dans un navigateur neuf : retour sur l'admin, jamais ailleurs ;
+   - **l'expiration** : fournisseur lancé avec des jetons de 20 s (`faux_fournisseur_oidc.py PORT 20`)
+     et `cookie_expire = "15s"` ; après 25 s, l'appli doit recevoir un jeton neuf, jamais un jeton
+     dont `exp` est passé ;
+   - PKCE : `code_challenge_method=S256` dans le journal du faux fournisseur.
+4. Playwright : `require('playwright')` doit être trouvé ; sinon `NODE_PATH` vers le dossier
+   des modules globaux (dans le cloud de l'auteur : `/usr/local/lib/node_modules_global`).
 
 ## 4. Docker
 
-Sans démon, au minimum : `docker compose config -q`, et chaque programme lancé sous l'uid de son
+Sans démon, au minimum : `docker compose config -q` (vérifier `build.context` dans la sortie de
+`docker compose config`), `10-roles.sh` lancé sur un PostgreSQL d'essai avec de faux fichiers dans
+`/run/secrets` (effacés ensuite), et chaque programme lancé sous l'uid de son
 image (`setpriv --reuid <uid> --regid <uid> --clear-groups …`) pour vérifier qu'il lit ses fichiers
 montés. Avec un démon : `docker compose up`, puis les essais 2 et 3, puis `docker compose down -v`.
 
