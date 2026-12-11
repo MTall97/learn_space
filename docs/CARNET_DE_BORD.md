@@ -684,6 +684,38 @@ testés, risques, suggestions des juges) et un agent autonome de test d'intrusio
 publié n'est pas touché (Cloudflare et O2switch ne reçoivent que `_site/`, construit d'après la liste
 de précache) : `.claude` est ajouté aux dossiers hors site du test.
 
+## 11/12/2026 : skill « deploiement » (mise en ligne sécurisée)
+
+**Demande de l'utilisateur** : un schéma pour publier une application web avec base SQL et panneau
+d'administration, sécurisé, chez OVH et AWS ; puis le proxy inverse et la configuration Linux et
+Docker ; puis « mettre dans le skill le déploiement sécurisé » : un agent qui étudie comment déployer
+l'application de façon sécurisée, ajouté aux skills de chaque projet. Il demandait s'il fallait deux
+dossiers distincts pour le développement et le déploiement.
+
+**Décision (auteur, à confirmer par l'utilisateur)** : deux skills distincts. `exigences` dit
+comment construire, `deploiement` comment mettre en ligne : ils ne servent pas au même moment, et
+les modèles de configuration, longs, ne doivent pas être chargés pendant tout le développement.
+`deploiement` s'appuie sur `exigences` (sécurité), `juge` et `pentest`. Dans un projet, l'étude va
+dans `docs/DEPLOIEMENT.md` et les configurations dans un dossier `deploiement/` séparé du code.
+
+**Fait** (rédigé dans `analyse_RS`, copié à l'identique dans les quatre dépôts) :
+`.claude/skills/deploiement/` : méthode (comprendre l'appli, questions à l'utilisateur, options A
+serveur seul, B architecture gérée, C sans serveur, étude, configurations, essais réels, juge,
+consignation, mise en ligne avec son accord) ; modèles testés (Nginx, Caddy, oauth2-proxy,
+Cloudflare Tunnel, préparation Linux, systemd, comptes PostgreSQL, Docker Compose) ; méthode de
+vérification ; grille du juge ; avis des juges tels quels ; trois scripts d'essai (faux fournisseur
+d'identité, fausse appli, parcours de connexion dans Chromium). `exigences` et `CLAUDE.md` y renvoient.
+
+**Vérifié** : les modèles viennent de la page « Publier une appli sécurisée », jugée deux fois.
+Premier juge : pas prête (pare-feu qui enferme dehors, porte d'admin inutilisable sous Caddy,
+`/ADMIN` qui passe, etc.). Second juge, neuf : deux points bloquants encore ouverts (connexion
+impossible dans un navigateur à cause de la CSP, oauth2-proxy qui ne démarre pas sous Docker).
+Tout est corrigé et relancé : Nginx 1.24 et Caddy 2.8.4 avec le vrai oauth2-proxy 7.7.1, un faux
+fournisseur et Chromium (retour sur la page demandée avec le jeton, porte arrêtée = refus) ;
+PostgreSQL 16 (le compte de l'appli ne peut ni supprimer ni modifier une table) ; systemd 4,3
+« OK ». **Pas vérifié** : conteneurs lancés (pas de démon Docker), cloudflared, vrai serveur, vrai
+fournisseur d'identité. Le texte du skill lui-même n'a pas encore été jugé.
+
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**

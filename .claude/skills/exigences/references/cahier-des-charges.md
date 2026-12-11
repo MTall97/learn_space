@@ -41,6 +41,19 @@ Le détail est dans `documentation.md` et dans le skill `pentest`.
   suggestions des juges, avec leur état.
 - **Agent autonome de test d'intrusion** sur ses applications, dans des conteneurs isolés.
 
+## Déploiement sécurisé (11/12/2026)
+
+Le détail est dans le skill `deploiement`.
+
+- **Schéma pour publier une appli web avec base SQL et panneau admin**, sécurisé, chez OVH et
+  AWS : fait (page « Publier une appli sécurisée », jugée deux fois, version 4).
+- **Proxy inverse, configuration Linux et Docker** : fait, configurations testées (Nginx, Caddy,
+  oauth2-proxy dans un navigateur, systemd, PostgreSQL, Compose sans démon).
+- **Un skill où l'agent étudie comment déployer l'application de façon sécurisée**, ajouté aux
+  skills de chaque projet : fait (`deploiement`, séparé de `exigences` : construire et mettre en
+  ligne ne se font pas au même moment ; les configurations d'un projet vont dans son dossier
+  `deploiement/`, l'étude dans `docs/DEPLOIEMENT.md`).
+
 ## Interface et textes
 
 Le détail est dans `ux-ui.md`. Ses demandes, dans l'ordre :

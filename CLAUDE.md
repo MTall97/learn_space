@@ -110,7 +110,7 @@ commits. Ne jamais y présenter comme fait ce qui n'a pas été lancé ou vérif
 
 ## Juge
 - Exigences communes à tous les projets de l'utilisateur (UX, sécurité OWASP et CSP, architecture,
-  code, rigueur, appel au juge) : skill `exigences` (`.claude/skills/exigences/`) ; juge : skill `juge`.
-  Le présent fichier prime sur le skill pour les règles propres au projet.
+  code, rigueur, appel au juge) : skill `exigences` (`.claude/skills/exigences/`) ; juge : skill `juge` ;
+  mise en ligne sécurisée : skill `deploiement`. Le présent fichier prime sur le skill pour les règles propres au projet.
 Chaque étape importante est relue par une instance indépendante, en lecture seule, qui ne reçoit
 que le dépôt et la consigne d'être critique. Ses avis datés et les suites données : `docs/AVIS_DU_JUGE.md`.

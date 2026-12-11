@@ -33,7 +33,9 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
      « Chiffres, graphiques et rapports ») ;
    - carte du code, fonctionnement, diagrammes de classes et de cas d'utilisation, droits et
      accès, registre de sécurité : `references/documentation.md` (script
-     `scripts/cartographier.py`).
+     `scripts/cartographier.py`) ;
+   - mise en ligne, hébergement, serveur, proxy, panneau d'administration en ligne : skill
+     `deploiement` (étude, configurations testées, juge, consignation).
 3. **Faire** en respectant ces références, par petites étapes testées.
 4. **Vérifier** avant de dire « fait » : tests du projet, vérification visuelle des pages ou
    fenêtres modifiées (Playwright sur ordinateur, téléphone et mode sombre ; Tk sous Xvfb),
@@ -51,8 +53,9 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
    grille `juge/references/securite-owasp-csp.md`. Si le skill `juge` manque : lancer un agent
    neuf, en lecture seule, avec cette consigne, puis consigner son avis daté **tel quel** dans
    `docs/AVIS_DU_JUGE.md` et les suites données (corrigé, plus tard, refusé, avec la raison).
-   Avant une mise en ligne et après une correction de sécurité bloquante : test d'intrusion par
-   un agent autonome, dans des conteneurs (skill `pentest`).
+   Avant une mise en ligne : étude et configurations du skill `deploiement`, puis test
+   d'intrusion par un agent autonome, dans des conteneurs (skill `pentest`), comme après une
+   correction de sécurité bloquante.
 7. **Rendre compte** en français, court : ce qui est fait et vérifié, ce qui ne l'est pas, les
    décisions qui lui reviennent.
 
