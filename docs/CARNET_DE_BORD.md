@@ -679,6 +679,11 @@ testés, risques, suggestions des juges) et un agent autonome de test d'intrusio
 **Vérifié** : le script a tourné sur ce dépôt sans erreur. **Pas fait ici** : les documents de
 `docs/architecture/` et `docs/SECURITE.md` de ce projet ne sont pas écrits ; aucun pentest lancé.
 
+**Incident** : le premier script Python des skills (`cartographier.py`) a fait échouer
+`tests/pwa.test.js`, qui parcourait aussi `.claude/` et le prenait pour un fichier du site. Le site
+publié n'est pas touché (Cloudflare et O2switch ne reçoivent que `_site/`, construit d'après la liste
+de précache) : `.claude` est ajouté aux dossiers hors site du test.
+
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**
