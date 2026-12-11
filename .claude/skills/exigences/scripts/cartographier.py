@@ -5,8 +5,10 @@ ce qui est ignoré, comme les données réelles), sinon tous les fichiers hors d
 
     python .claude/skills/exigences/scripts/cartographier.py . --sortie docs/architecture/CARTE_DU_CODE.md
 
-Python : analyse exacte de la syntaxe (`ast`). JavaScript : repérage par motifs, donc approximatif
-(appels dynamiques et fonctions anonymes non vus) : la carte le dit en tête.
+Python : définitions et imports lus par la syntaxe (`ast`) ; appels vus seulement par nom direct,
+alias d'import et `self.` (pas les appels par attribut d'un objet ni par paramètre). JavaScript :
+repérage par motifs, commentaires retirés (appels dynamiques et fonctions anonymes non vus). Les
+fichiers de test ne sont jamais pris pour des appelés. La carte le dit en tête.
 """
 from __future__ import annotations
 
@@ -31,6 +33,7 @@ class Symbole:
     genre: str          # fonction, classe, méthode
     ligne: int
     appelle: set[str] = field(default_factory=set)      # identifiants « fichier::nom »
+    cible: bool = True  # False : méthode d'objet ou fonction renvoyée, jamais appelée par son seul nom
 
 
 @dataclass
@@ -38,6 +41,12 @@ class Fichier:
     chemin: str
     symboles: dict[str, Symbole] = field(default_factory=dict)
     utilise: set[str] = field(default_factory=set)      # fichiers du projet importés ou chargés
+
+
+def est_test(chemin: str) -> bool:
+    p = PurePosixPath(chemin)
+    return bool({"tests", "test", "__tests__"} & set(p.parts[:-1])) or p.name.startswith("test_") \
+        or ".test." in p.name or ".spec." in p.name or p.stem.endswith("_test")
 
 
 def fichiers_du_projet(racine: Path) -> list[str]:
@@ -135,6 +144,20 @@ DEF_JS = [
                r"(?:function\b|\([^)]*\)\s*=>|[A-Za-z_$][\w$]*\s*=>)", re.M),
     re.compile(r"^\s*(?:export\s+)?class\s+([A-Za-z_$][\w$]*)", re.M),
 ]
+# Délimitent l'appelant sans être des cibles : « return async function fetch(… » et méthodes
+# d'objet ou de classe « async scheduled(…) { ».
+FONCTION_RENVOYEE = re.compile(r"\breturn\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(")
+METHODE_JS = re.compile(r"^\s*(?:static\s+)?(?:async\s+)?\*?\s*([A-Za-z_$][\w$]*)\s*\([^()]*\)\s*\{", re.M)
+MOTS_CLES = {"if", "for", "while", "switch", "catch", "function", "return", "with", "else", "do", "try"}
+COMMENTAIRE_JS = re.compile(r"/\*[\s\S]*?\*/|(^|[\s;{}(),])//[^\n]*", re.M)
+
+
+def sans_commentaires(texte: str) -> str:
+    """Commentaires remplacés par des espaces (les lignes gardent leur numéro)."""
+    def blanc(m: re.Match) -> str:
+        debut = m.group(1) or ""
+        return debut + re.sub(r"[^\n]", " ", m.group(0)[len(debut):])
+    return COMMENTAIRE_JS.sub(blanc, texte)
 IMPORT_JS = re.compile(r"""(?:import\s[^'"]*?from\s*|import\s*\(\s*|require\s*\(\s*)['"](\.{1,2}/[^'"]+)['"]""")
 IMPORT_NOMS = re.compile(r"""import\s*\{([^}]*)\}\s*from\s*['"](\.{1,2}/[^'"]+)['"]""")
 SRC_HTML = re.compile(r"""<(?:script|link)\b[^>]*?\b(?:src|href)\s*=\s*['"]([^'"#?]+)['"]""", re.I)
@@ -159,12 +182,21 @@ def _relatif(depuis: str, cible: str, existants: set[str]) -> str | None:
 def analyser_js(chemin: str, texte: str, existants: set[str]) -> tuple[Fichier, dict[str, str]]:
     f = Fichier(chemin)
     importes: dict[str, str] = {}
+    texte = sans_commentaires(texte)
     for motif in DEF_JS:
         for m in motif.finditer(texte):
             nom = m.group(1)
             ligne = texte.count("\n", 0, m.start(1)) + 1
             genre = "classe" if motif is DEF_JS[3] else "fonction"
             f.symboles.setdefault(nom, Symbole(nom, genre, ligne))
+    for motif, genre in ((FONCTION_RENVOYEE, "fonction renvoyée"), (METHODE_JS, "méthode")):
+        for m in motif.finditer(texte):
+            nom = m.group(1)
+            if nom in MOTS_CLES:
+                continue
+            ligne = texte.count("\n", 0, m.start(1)) + 1
+            cle = nom if nom not in f.symboles else f"{nom}@{ligne}"
+            f.symboles.setdefault(cle, Symbole(cle, genre, ligne, cible=False))
     for m in IMPORT_JS.finditer(texte):
         cible = _relatif(chemin, m.group(1), existants)
         if cible:
@@ -196,13 +228,15 @@ def appels_js(fichiers: dict[str, Fichier], textes: dict[str, str], importes: di
     (« LS.ajouterCarte(… ») définis dans un seul fichier (sites chargés par balises <script>)."""
     globaux: dict[str, list[str]] = defaultdict(list)
     for ch, f in fichiers.items():
-        for nom in f.symboles:
-            if "." in nom:
+        if est_test(ch):
+            continue                      # « depot.creerCommande = … » d'un test n'est pas le vrai code
+        for nom, s in f.symboles.items():
+            if "." in nom and s.cible:
                 globaux[nom].append(ch)
     for ch, f in fichiers.items():
         if not ch.endswith((".js", ".mjs", ".cjs")):
             continue
-        texte = textes[ch]
+        texte = sans_commentaires(textes[ch])
         bornes = sorted((s.ligne, n) for n, s in f.symboles.items())
         def symbole_a(ligne: int) -> str | None:
             choisi = None
@@ -210,7 +244,7 @@ def appels_js(fichiers: dict[str, Fichier], textes: dict[str, str], importes: di
                 if l <= ligne:
                     choisi = n
             return choisi
-        candidats = {**{n: f"{ch}::{n}" for n in f.symboles}, **importes.get(ch, {})}
+        candidats = {**{n: f"{ch}::{n}" for n, s in f.symboles.items() if s.cible}, **importes.get(ch, {})}
         for nom, cible in {**candidats, **{g: f"{c[0]}::{g}" for g, c in globaux.items() if len(c) == 1}}.items():
             for m in re.finditer(r"(?<![\w$.])" + re.escape(nom) + r"\s*\(", texte):
                 ligne = texte.count("\n", 0, m.start()) + 1
@@ -245,7 +279,8 @@ def construire(racine: Path) -> dict[str, Fichier]:
         else:
             fichiers[c], importes[c] = analyser_js(c, texte, existants)
     appels_js(fichiers, textes, importes)
-    connus = {f"{ch}::{n}" for ch, f in fichiers.items() for n in f.symboles}
+    connus = {f"{ch}::{n}" for ch, f in fichiers.items() for n, s in f.symboles.items()
+              if s.cible and not est_test(ch)}
     for f in fichiers.values():
         f.utilise.discard(f.chemin)
         for s in f.symboles.values():
@@ -276,25 +311,51 @@ def en_markdown(racine: Path, fichiers: dict[str, Fichier]) -> str:
         for s in f.symboles.values():
             for a in s.appelle:
                 appelants[a].add(f"{ch}::{s.nom}")
+    import datetime as _dt
     o = ["# Carte du code", "",
-         "Générée par `.claude/skills/exigences/scripts/cartographier.py` : ne pas modifier à la main,",
-         "relancer le script. Python : analyse exacte ; JavaScript : repérage par motifs (appels dynamiques",
-         "et fonctions anonymes non vus). Seuls les fichiers suivis par Git sont lus.", "",
+         f"Générée le {_dt.date.today().strftime('%d/%m/%Y')} par `.claude/skills/exigences/scripts/cartographier.py` :",
+         "ne pas modifier à la main, relancer le script. Seuls les fichiers suivis par Git sont lus.", "",
+         "**Approximative.** Python : définitions et imports exacts, mais les appels ne sont vus que par",
+         "nom direct, alias d'import et `self.` ; un appel par attribut d'objet (`session.terminer()`) ou",
+         "une fonction passée en paramètre ne sont pas vus. JavaScript : repérage par motifs (appels",
+         "dynamiques et fonctions anonymes non vus). « Appelé par - » ne veut donc pas dire code mort.", "",
          "## Arborescence", "", "```"] + arborescence(fichiers_du_projet(racine)) + ["```", ""]
     o += ["## Liens entre fichiers", "",
-          "Une flèche va du fichier qui importe, charge ou appelle vers le fichier utilisé.", "",
-          "```mermaid", "flowchart LR"]
-    lies = {ch for ch, f in fichiers.items() if f.utilise} | {u for f in fichiers.values() for u in f.utilise}
-    par_dossier: dict[str, list[str]] = defaultdict(list)
-    for ch in sorted(lies):
-        par_dossier[str(PurePosixPath(ch).parent)].append(ch)
-    for dossier, liste in sorted(par_dossier.items()):
-        o.append(f'  subgraph {_id("d_" + dossier)}["{dossier}"]')
-        o += [f'    {_id(ch)}["{PurePosixPath(ch).name}"]' for ch in liste]
-        o.append("  end")
-    for ch in sorted(fichiers):
-        for u in sorted(fichiers[ch].utilise):
-            o.append(f"  {_id(ch)} --> {_id(u)}")
+          "Une flèche va du fichier qui importe, charge ou appelle vers le fichier utilisé. Un graphe par",
+          "partie du projet, sans les tests (leurs liens sont dans le tableau qui suit) ; un fichier d'une",
+          "autre partie apparaît avec son chemin complet.", ""]
+    code_lie = {ch: sorted(f.utilise) for ch, f in fichiers.items() if f.utilise and not est_test(ch)}
+    parties: dict[str, list[str]] = defaultdict(list)
+
+    def partie(ch: str, profondeur: int) -> str:
+        parts = PurePosixPath(ch).parts[:-1]
+        return "/".join(parts[:profondeur]) or "racine"
+    noeuds = sorted(set(code_lie) | {u for us in code_lie.values() for u in us if not est_test(u)})
+    for ch in noeuds:
+        parties[partie(ch, 1)].append(ch)
+    for cle in list(parties):                     # une partie trop grosse est coupée par sous-dossier
+        if len(parties[cle]) > 40:
+            for ch in parties.pop(cle):
+                parties[partie(ch, 2)].append(ch)
+    morceaux: list[tuple[str, list[str]]] = []
+    for cle, liste in sorted(parties.items()):   # encore trop gros : morceaux de 30 fichiers
+        n = (len(liste) + 29) // 30
+        morceaux += [(cle if n == 1 else f"{cle} ({i + 1}/{n})", liste[i * 30:(i + 1) * 30]) for i in range(n)]
+    for cle, liste in morceaux:
+        dedans = set(liste)
+        aretes = [(ch, u) for ch in liste for u in code_lie.get(ch, []) if not est_test(u)]
+        if not aretes:
+            continue
+        o += [f"### `{cle}`", "", "```mermaid", "flowchart LR"]
+        vus = sorted(dedans | {u for _, u in aretes})
+        o += [f'  {_id(ch)}["{PurePosixPath(ch).name if ch in dedans else ch}"]' for ch in vus]
+        o += [f"  {_id(a)} --> {_id(b)}" for a, b in aretes]
+        o += ["```", ""]
+    tests = {ch: sorted(f.utilise) for ch, f in fichiers.items() if est_test(ch) and f.utilise}
+    if tests:
+        o += ["### Tests", "", "| Fichier de test | Fichiers utilisés |", "|---|---|"]
+        o += [f"| `{ch}` | {', '.join(f'`{u}`' for u in us)} |" for ch, us in sorted(tests.items())]
+        o.append("")
     o += ["```", "", "## Fonctions et appels, fichier par fichier", ""]
     for ch in sorted(fichiers):
         f = fichiers[ch]
