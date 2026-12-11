@@ -1,6 +1,6 @@
 ---
 name: exigences
-description: Exigences et préférences de l'utilisateur pour tous ses projets (UX/UI, sécurité OWASP et CSP, architecture, code et Git, rigueur des analyses, appel au juge indépendant). À charger au début de tout travail de conception, de code, d'interface, de données ou de revue dans ses dépôts, avant un commit important, et quand il dit « mes exigences », « mes préférences », « comme d'habitude », « fais auditer », « vérifie la sécurité ».
+description: Exigences et préférences de l'utilisateur pour tous ses projets (UX/UI, sécurité OWASP et CSP, architecture, code et Git, rigueur des analyses, documentation d'architecture et de droits, registre de sécurité, appel au juge indépendant et au pentest). À charger au début de tout travail de conception, de code, d'interface, de données ou de revue dans ses dépôts, avant un commit important, et quand il dit « mes exigences », « mes préférences », « comme d'habitude », « fais auditer », « vérifie la sécurité ».
 ---
 
 # Exigences de l'utilisateur
@@ -30,7 +30,10 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
    - tout code, test, commit, documentation : `references/code-et-git.md` ;
    - analyses, chiffres, modèles, données, citations : `references/rigueur.md` ;
    - rapports, graphiques, tableaux de bord : `references/cahier-des-charges.md` (section
-     « Chiffres, graphiques et rapports »).
+     « Chiffres, graphiques et rapports ») ;
+   - carte du code, fonctionnement, diagrammes de classes et de cas d'utilisation, droits et
+     accès, registre de sécurité : `references/documentation.md` (script
+     `scripts/cartographier.py`).
 3. **Faire** en respectant ces références, par petites étapes testées.
 4. **Vérifier** avant de dire « fait » : tests du projet, vérification visuelle des pages ou
    fenêtres modifiées (Playwright sur ordinateur, téléphone et mode sombre ; Tk sous Xvfb),
@@ -38,7 +41,9 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
 5. **Consigner** : `docs/CARNET_DE_BORD.md` (quoi, pourquoi, comment en mots simples, ce qui est
    écarté, qui décide, ce qui est vérifié, et les **difficultés rencontrées, réflexions et
    solutions**), `docs/LIMITES.md` pour ce qui n'est pas vérifié, le cahier des charges pour l'état
-   de chaque demande.
+   de chaque demande, `docs/architecture/` quand le code, un parcours ou un droit change
+   (`references/documentation.md`), `docs/SECURITE.md` après chaque test, juge ou correction de
+   sécurité.
 6. **Faire juger** chaque étape importante (choix techniques, sécurité, architecture, code,
    interface, résultats, offre commerciale) : skill `juge`. Il reçoit le dépôt, le périmètre et
    la consigne d'être sévère, jamais les justifications de l'auteur. Joindre les références de ce
@@ -46,6 +51,8 @@ commandes de test, hébergement, charte graphique). Ce skill donne le socle comm
    grille `juge/references/securite-owasp-csp.md`. Si le skill `juge` manque : lancer un agent
    neuf, en lecture seule, avec cette consigne, puis consigner son avis daté **tel quel** dans
    `docs/AVIS_DU_JUGE.md` et les suites données (corrigé, plus tard, refusé, avec la raison).
+   Avant une mise en ligne et après une correction de sécurité bloquante : test d'intrusion par
+   un agent autonome, dans des conteneurs (skill `pentest`).
 7. **Rendre compte** en français, court : ce qui est fait et vérifié, ce qui ne l'est pas, les
    décisions qui lui reviennent.
 

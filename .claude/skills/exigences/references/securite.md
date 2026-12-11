@@ -3,6 +3,11 @@
 Socle : **OWASP Top 10 2025** et une **CSP stricte**. Grille de vérification détaillée (pour
 l'auteur avant commit, et pour le juge) : `juge/references/securite-owasp-csp.md`.
 
+Chaque projet tient un **registre de sécurité** (`docs/SECURITE.md` : éléments testés, risques,
+tests d'intrusion, suggestions des juges ; modèle dans `documentation.md`) et une matrice des
+**droits et accès** (`docs/architecture/DROITS_ET_ACCES.md`). Les attaques réelles se font sur une
+copie locale, dans des conteneurs, par l'agent du skill `pentest`.
+
 ## Web (sites, API, Workers)
 - **A01 Accès** : chaque route vérifie qui appelle et ce qu'il peut voir (pas d'IDOR) ;
   administration refusée sans session admin, aussi en appel direct ; toute requête qui modifie

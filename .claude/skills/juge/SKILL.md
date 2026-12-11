@@ -22,6 +22,9 @@ justifications de l'auteur ni ce qui a été discuté. Il juge sur pièces, avec
    verdict pour chacune des dix catégories (conforme, défaut, ou sans objet avec la raison).
    Si le skill `exigences` est installé, joindre aussi ses références utiles au périmètre :
    ce sont les exigences de l'utilisateur, pas les arguments de l'auteur.
+   Si le projet a `docs/architecture/` et `docs/SECURITE.md`, demander au juge de vérifier
+   qu'ils correspondent au code (un point d'entrée absent de `DROITS_ET_ACCES.md`, une portée
+   plus large que celle écrite, un élément dit « vérifié » sans preuve sont des défauts).
 3. Ne **jamais** mettre dans la consigne : ce que l'auteur pense de son travail, ses raisons, ce
    qui « est voulu », ni les points à éviter de critiquer. Seulement le dépôt, le périmètre, les
    axes et la consigne d'être sévère.
@@ -68,7 +71,8 @@ l'avis (« le juge a vu l'état du commit <sha> »).
    retirer les critiques.
 3. Pour chaque point, décider : corrigé (commit), à faire plus tard (pourquoi), refusé (pourquoi).
    Écrire ces suites sous l'avis (et dans `docs/CARNET_DE_BORD.md` si le projet en tient un).
-   Ne jamais présenter comme corrigé ce qui ne l'est pas.
+   Reporter chaque point de sécurité et chaque suggestion, avec son état, dans le registre
+   `docs/SECURITE.md` s'il existe. Ne jamais présenter comme corrigé ce qui ne l'est pas.
 4. Résumer à l'utilisateur : verdict, les points bloquants, ce qui est corrigé, ce qui reste, et
    les choix qui lui reviennent (ne pas trancher à sa place un point d'offre, de prix ou de design).
 

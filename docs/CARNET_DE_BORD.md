@@ -659,6 +659,26 @@ solutions.
 **Non fait ici** : la section des difficultés de ce carnet et le cahier propre à ce projet n'ont pas
 été rédigés (seulement dans `analyse_RS`).
 
+## 11/12/2026 : documentation d'architecture, droits, registre de sécurité et pentest (skills)
+
+**Demande de l'utilisateur** : une documentation « comme Graphify » (arborescence, liens entre
+fichiers et fonctions, fonctionnement complet), des diagrammes de classes et de cas d'utilisation,
+les droits de chaque utilisateur avec la portée de chaque fonction, un fichier de sécurité (éléments
+testés, risques, suggestions des juges) et un agent autonome de test d'intrusion dans des conteneurs.
+
+**Fait** (rédigé dans le dépôt `analyse_RS`, copié ici à l'identique) :
+- `.claude/skills/exigences/references/documentation.md` : ce que le projet doit documenter dans
+  `docs/architecture/` et le modèle du registre `docs/SECURITE.md` ;
+- `.claude/skills/exigences/scripts/cartographier.py` : carte du code sans dépendance
+  (`python .claude/skills/exigences/scripts/cartographier.py . --sortie docs/architecture/CARTE_DU_CODE.md`) ;
+- `.claude/skills/pentest/` : agent qui attaque une copie locale de l'application, dans des
+  conteneurs sans Internet, et rend un rapport avec preuves ;
+- `.claude/skills/juge/SKILL.md` : le juge vérifie ces documents et ses points de sécurité vont au
+  registre.
+
+**Vérifié** : le script a tourné sur ce dépôt sans erreur. **Pas fait ici** : les documents de
+`docs/architecture/` et `docs/SECURITE.md` de ce projet ne sont pas écrits ; aucun pentest lancé.
+
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**

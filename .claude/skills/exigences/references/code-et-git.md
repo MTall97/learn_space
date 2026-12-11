@@ -26,6 +26,9 @@
   qui a été fait, la leçon à retenir.
 - Cahier des charges (`references/cahier-des-charges*.md` du skill `exigences`) : les demandes de
   l'utilisateur, datées, avec leur état.
+- `docs/architecture/` (carte du code générée, fonctionnement, classes, cas d'utilisation, droits et
+  accès) et `docs/SECURITE.md` : voir `documentation.md`. Relancer `scripts/cartographier.py` avant
+  un commit qui ajoute, renomme ou supprime des fonctions.
 - `docs/AVIS_DU_JUGE.md` : avis du juge tels quels, datés, et suites données.
 
 ## Git

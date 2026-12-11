@@ -26,6 +26,21 @@ autre référence n'est pas recopiée : on renvoie à cette référence.
 - **Pull requests** : en ouvrir ou en fusionner une seulement quand il le demande ; consigner la
   fusion dans le carnet.
 
+## Documentation et sécurité (11/12/2026)
+
+Le détail est dans `documentation.md` et dans le skill `pentest`.
+
+- **Carte du code** : arborescence, liens entre fichiers et fonctions, qui appelle qui, à la manière
+  de Graphify (script `scripts/cartographier.py` sans dépendance ; Graphify en option, avec ses
+  précautions).
+- **Fonctionnement complet** de la solution, en mots simples, avec ses parcours.
+- **Diagrammes de classes et de cas d'utilisation**.
+- **Droits et accès** : ce que chaque utilisateur peut faire, avec la portée de chaque fonction,
+  méthode ou route, où c'est contrôlé et le test qui le prouve.
+- **Registre de sécurité** : chaque élément testé, ses risques, les tests d'intrusion et les
+  suggestions des juges, avec leur état.
+- **Agent autonome de test d'intrusion** sur ses applications, dans des conteneurs isolés.
+
 ## Interface et textes
 
 Le détail est dans `ux-ui.md`. Ses demandes, dans l'ordre :
