@@ -750,6 +750,15 @@ PostgreSQL 16 (comptes créés par le script Docker, sauvegarde chiffrée puis r
 `systemd-analyze` (4,3 « OK » pour l'appli et oauth2-proxy) ; `docker compose config` ;
 `apt-config`. **Pas vérifié** : conteneurs lancés, cloudflared, rclone, vrai Cloudflare, vrai
 hébergement mutualisé, vrai fournisseur d'identité. Aucun juge neuf n'a encore relu ces corrections.
+
+**Juge neuf sur ces corrections** : copie publique conforme ; injection d'en-têtes corrigée ; mais
+paramètres perdus après le premier `&`, serveur HTTPS par défaut trop permissif, et une durée de
+session fixe (50 min) qui ne garantit rien si le fournisseur donne des jetons plus courts
+(oauth2-proxy transmet alors un jeton expiré). **Corrigé** : l'adresse de retour passe dans un
+en-tête posé par le proxy (paramètres gardés) ; `return 444` ; l'appli refuse un jeton expiré (401)
+et le proxy relance la connexion ; durée du jeton à mesurer à la 1re vraie connexion. **Vérifié** :
+Nginx et Caddy avec oauth2-proxy et Chromium (jeton de 20 s : 401, reconnexion, jeton neuf, page
+affichée ; `a=1&b=2` gardés ; evil.com refusé). Pas encore relu par un nouveau juge.
 ## Reste à faire et à décider
 
 **À faire par l'utilisateur, avant la mise en ligne du journal :**

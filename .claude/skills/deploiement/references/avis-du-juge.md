@@ -25,7 +25,7 @@ personnelles ; avis précédent avec des réglages d'un produit réel dans un d�
 
 Suites (même jour) :
 - Avis complets retirés de ce fichier (remplacés par ce résumé) ; l'historique Git du dépôt public
-  les contient encore : décision de l'utilisateur.
+  les contient encore : décision **en attente** de l'utilisateur (purger ou non).
 - Nginx `rd=$request_uri` ; Caddy `{http.request.uri}` et blocage de `\` ; essais d'injection.
 - oauth2-proxy : `cookie_expire` sous la durée du jeton, `__Host-`, SameSite, PKCE, journal des
   requêtes coupé ; MFA et rôle expliqués ; essai d'expiration dans Chromium.
@@ -38,3 +38,16 @@ Suites (même jour) :
 - PBKDF2 harmonisé avec `exigences` et `juge` (plafond de Workers) ; ports ; ordre de mise en
   ligne (DNS, serveur de test, secrets tôt, pentest avant l'ouverture) ; variante AWS ; commandes
   d'écriture pour chaque fichier ; 5e connexion → 429 ; déclencheurs.
+
+## 11/12/2026 : juge neuf sur les corrections (commit 58f7c1d)
+
+- Confidentialité de la copie actuelle : conforme. Historique public : contient encore l'ancien
+  avis (décision en attente de l'utilisateur).
+- Injection d'en-têtes : corrigée, aucune redirection vers un autre site ; mais paramètres perdus
+  après le premier `&` (contredit par le texte) et serveur 443 par défaut trop permissif.
+- Durée de session : `cookie_expire = 50m` ne garantit rien si le jeton du fournisseur dure moins ;
+  l'essai prescrit ne le voyait pas.
+
+Suites (même jour) : retour par `X-Auth-Request-Redirect` posé par le proxy (paramètres gardés),
+`return 444` sur le serveur 443 par défaut, reconnexion quand l'appli répond 401 (Nginx et Caddy),
+durée du jeton à mesurer ; essais refaits (Nginx 1.24, Caddy 2.8.4, oauth2-proxy 7.7.1, Chromium).

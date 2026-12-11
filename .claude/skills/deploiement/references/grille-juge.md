@@ -12,8 +12,9 @@ la porte d'identité dans un vrai navigateur.
 3. **Porte d'administration** : sans session → connexion → retour sur la page demandée avec le
    jeton, **dans un navigateur** ; jeton forgé remplacé ; porte arrêtée = refus ; aucune route
    d'admin joignable par le site public (casse, encodage, `\`, `/api/admin`, `Host`, SNI) ;
-   injection d'en-têtes par `%0d%0a` en HTTP/1.1 ; durée de session ≤ durée du jeton (essai
-   d'expiration) ; comment le MFA est imposé et d'où vient le rôle.
+   injection d'en-têtes par `%0d%0a` en HTTP/1.1 ; redirection vers un autre site ; paramètres
+   gardés au retour ; durée de session < durée **réelle** du jeton du fournisseur, et reconnexion
+   quand l'appli refuse un jeton expiré ; comment le MFA est imposé et d'où vient le rôle.
 4. **Base et secrets** : base sans adresse publique ; compte de l'appli sans droit sur la structure ;
    aucun secret dans Git, une image, un journal **ni affiché par une commande** (`cat`) ;
    `.gitignore` de `deploiement/` ; sauvegarde chiffrée et restauration **essayées**.

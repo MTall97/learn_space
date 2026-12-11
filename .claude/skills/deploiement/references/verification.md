@@ -34,7 +34,7 @@ hors du dépôt (PostgreSQL : un dossier que l'utilisateur `postgres` peut trave
   ligne `Set-Cookie: pirate=1` ne doit pas apparaître (seulement encodée dans `Location`) ;
 - journal d'accès : ni IP, ni paramètres d'adresse (`code=`) ;
 - `X-Forwarded-For` et `Authorization` forgés → remplacés ;
-- `Host` inconnu (en HTTP et en TLS) → refusé ;
+- `Host` inconnu (en HTTP, en TLS, et avec un nom TLS connu mais un `Host` inconnu) → refusé ;
 - limite de débit → 429 au bon moment, sans plus de requêtes que nécessaire ;
 - en-têtes de sécurité présents sur 200, 404, 429 et sur l'hôte admin ;
 - **porte d'identité arrêtée → l'admin est refusé**, l'appli ne reçoit rien.
@@ -54,9 +54,12 @@ curl et une fausse porte ne voient ni la CSP ni les redirections réelles (erreu
    Essayer aussi :
    - un courriel hors de la liste (`/choisir?email=…`) : refus ;
    - `https://admin…//evil.com/x` dans un navigateur neuf : retour sur l'admin, jamais ailleurs ;
-   - **l'expiration** : fournisseur lancé avec des jetons de 20 s (`faux_fournisseur_oidc.py PORT 20`)
-     et `cookie_expire = "15s"` ; après 25 s, l'appli doit recevoir un jeton neuf, jamais un jeton
-     dont `exp` est passé ;
+   - **l'expiration**, deux fois : jetons de 20 s (`faux_fournisseur_oidc.py PORT 20`) avec
+     `cookie_expire = "15s"`, puis avec la valeur du modèle (`50m`) et `fausse_appli.py PORT
+     --refuser-expire` ; après 25 s, l'appli doit recevoir un jeton neuf, jamais un jeton dont `exp`
+     est passé ; puis, à la 1re vraie connexion, mesurer `exp − iat` du vrai fournisseur et vérifier
+     que `cookie_expire` est plus court d'au moins 10 min ;
+   - `X-Auth-Request-Redirect: https://evil.com/` envoyé par le visiteur : ignoré ;
    - PKCE : `code_challenge_method=S256` dans le journal du faux fournisseur.
 4. Playwright : `require('playwright')` doit être trouvé ; sinon `NODE_PATH` vers le dossier
    des modules globaux (dans le cloud de l'auteur : `/usr/local/lib/node_modules_global`).

@@ -106,8 +106,11 @@ des configurations **lancées et testées**, jugées par une instance indépenda
 - CSP `form-action 'self'` qui bloque le bouton de connexion d'oauth2-proxy : envoyer directement
   vers `/oauth2/start` (vu seulement dans un navigateur).
 - `return 302 …?rd=$uri` : `$uri` est décodé, `%0d%0a` injecte des en-têtes ; `$request_uri`.
-- Session de 7 jours (défaut d'oauth2-proxy) pour un jeton d'1 h : l'appli qui vérifie `exp`
-  bloque l'admin, la session ne se coupe pas ; MFA « exigé » sans moyen de l'imposer.
+- Session de 7 jours (défaut d'oauth2-proxy) pour un jeton d'1 h : oauth2-proxy transmet un jeton
+  expiré ; une durée fixe ne suffit pas (chaque fournisseur a la sienne) : mesurer, et reconnecter
+  quand l'appli répond 401 ; MFA « exigé » sans moyen de l'imposer.
+- `rd=$request_uri` : paramètres perdus après le premier `&` ; serveur par défaut en 443 qui
+  sert des fichiers quand le nom TLS est connu mais le `Host` inconnu (`return 444`).
 - `/ADMIN`, `/api/admin`, `/\admin` qui contournent un blocage de `/admin` sensible à la casse,
   sous Nginx comme sous Caddy.
 - `include proxy_params` qui laisse passer un faux `X-Forwarded-For` ; serveur par défaut absent

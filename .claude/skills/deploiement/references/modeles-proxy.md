@@ -55,7 +55,7 @@ FIN
 sudo tee /etc/nginx/sites-available/exemple.ml >/dev/null <<'FIN'
 # noms inconnus refusés : personne ne peut imposer un faux en-tête Host
 server { listen 80 default_server; return 444; }
-server { listen 443 ssl http2 default_server; ssl_reject_handshake on; }
+server { listen 443 ssl http2 default_server; ssl_reject_handshake on; return 444; }
 
 server {
     listen 80;
@@ -115,6 +115,8 @@ server {
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Forwarded-Proto https;
+        # l'adresse de retour ne vient jamais du visiteur
+        proxy_set_header X-Auth-Request-Redirect "";
     }
     location = /oauth2/auth {
         internal;
@@ -128,15 +130,24 @@ server {
     }
     location / {
         auth_request /oauth2/auth;
-        # sans session : droit vers la connexion du fournisseur
-        error_page 401 = @connexion;
         auth_request_set $jeton $upstream_http_authorization;
         proxy_set_header Authorization $jeton;
         include snippets/vers-appli.conf;
+        # sans session (401 de la porte) ou jeton expiré (401 de l'appli) : nouvelle connexion ;
+        # l'appli répond 403, pas 401, à quelqu'un qui n'est pas admin (sinon boucle)
+        proxy_intercept_errors on;
+        error_page 401 = @connexion;
     }
     location @connexion {
-        # $request_uri reste encodé : jamais $uri, décodé, qui laisse injecter des en-têtes
-        return 302 /oauth2/start?rd=$request_uri;
+        # droit vers la connexion du fournisseur ; l'adresse de retour part dans un en-tête
+        # posé ici ($request_uri, encodé : jamais $uri, décodé, qui laisse injecter des en-têtes)
+        rewrite ^ /oauth2/start? break;
+        proxy_pass http://127.0.0.1:4180;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header X-Auth-Request-Redirect $request_uri;
     }
 }
 FIN
@@ -145,11 +156,17 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Notes :
 - Écrit pour Nginx 1.24 ; depuis 1.25.1, `http2` sur `listen` donne un avertissement (`http2 on;`).
-- **`rd=$request_uri`, jamais `rd=$uri`** : `$uri` est décodé, et `/x%0d%0aSet-Cookie:…` ajoutait un
-  en-tête à la réponse en HTTP/1.1 (essai du juge du 11/12/2026 ; c'est le protocole qu'un CDN parle
-  souvent au serveur). Au retour de connexion, les paramètres après le premier `&` sont perdus.
-- Sans session, l'admin envoie directement vers `/oauth2/start` : la page de connexion d'oauth2-proxy
+- **Jamais `return 302 /oauth2/start?rd=$uri`** : `$uri` est décodé, et `/x%0d%0aSet-Cookie:…`
+  ajoutait un en-tête à la réponse en HTTP/1.1 (essai du juge du 11/12/2026 ; c'est le protocole
+  qu'un CDN parle souvent au serveur). `rd=$request_uri` corrige l'injection mais perd les
+  paramètres après le premier `&`. D'où `@connexion` : l'adresse de retour part dans
+  `X-Auth-Request-Redirect`, posé par Nginx, qu'oauth2-proxy encode et vérifie (même hôte seulement).
+- Sans session, l'admin va directement chez le fournisseur : la page de connexion d'oauth2-proxy
   a un formulaire que `form-action 'self'` bloque dans le navigateur.
+- **Jeton expiré** : l'appli répond 401, Nginx relance la connexion (`proxy_intercept_errors`) et
+  l'appli reçoit un jeton neuf. L'appli doit répondre **403**, pas 401, à une personne connectée qui
+  n'est pas admin, sinon la connexion boucle. Essayé en GET ; un formulaire envoyé (POST) au moment
+  de l'expiration est perdu.
 - `\x5c` dans l'expression : un `\` non échappé casse la configuration (`pcre2_compile() failed`).
   L'expression bloque aussi `/administration` (côté sûr) ; elle ne couvre ni `/v1/admin` ni
   `/.;/admin` : la vraie protection reste l'appli, qui refuse ses routes d'admin hors de l'hôte admin.
@@ -160,9 +177,11 @@ Notes :
   encore l'IP lors d'une erreur ; logrotate garde 14 jours (`/etc/logrotate.d/nginx`) : durée à
   annoncer dans la politique de confidentialité ou à réduire (`rotate 7`).
 - Résultats : `/ADMIN`, `/api/admin`, `/\admin`, `/%5Capi%5Cadmin` → 404 ; faux `X-Forwarded-For`
-  remplacé ; **5e** connexion rapide → 429 (`200 200 200 200 429`) ; nom inconnu refusé (444, refus
-  TLS) ; en-tête injecté par `%0d%0a` → absent ; dans Chromium, retour sur la page demandée avec le
-  jeton et ses paramètres ; porte arrêtée → 500.
+  remplacé ; **5e** connexion rapide → 429 (`200 200 200 200 429`) ; nom inconnu refusé en HTTP
+  (444), en TLS (refus de la négociation) et avec un nom TLS connu mais un `Host` inconnu (444) ;
+  en-tête injecté par `%0d%0a` → absent ; `X-Auth-Request-Redirect: https://evil.com/` envoyé par le
+  visiteur → ignoré ; dans Chromium, retour sur `/admin/tableau?a=1&b=2` complet avec le jeton ;
+  jeton de 20 s expiré : 401 de l'appli puis jeton neuf, page affichée ; porte arrêtée → 500.
 
 ### Derrière Cloudflare (proxy orange) : vraie IP et origine fermée
 
@@ -225,8 +244,8 @@ cookie_secret = "à-générer"
 cookie_secure = true
 cookie_name = "__Host-admin"
 cookie_samesite = "lax"
-# la session ne dure pas plus que le jeton du fournisseur (1 h chez Google) :
-# l'appli peut revérifier « exp » sans bloquer l'admin en cours de session
+# session plus courte que le jeton du fournisseur, mesuré à la 1re connexion (exp − iat) :
+# Google donne 1 h, d'où 50 min ; un autre fournisseur peut donner moins
 cookie_expire = "50m"
 # seules les adresses de ce fichier entrent (une par ligne)
 authenticated_emails_file = "/etc/oauth2-proxy-admins.txt"
@@ -240,10 +259,14 @@ request_logging = false
 
 Notes :
 - Par défaut, la session dure 7 jours (`cookie_expire = 168h`) alors que le jeton transmis expire
-  après 1 h : l'appli qui vérifie `exp` (ce qu'il faut) refusait l'admin en pleine session, et la
-  session ne pouvait pas être coupée pendant 7 jours. Avec `cookie_expire` sous la durée du jeton,
-  l'admin se reconnecte (souvent sans rien taper, la session chez le fournisseur étant ouverte).
-  Pour des sessions plus longues : `cookie_refresh` avec un jeton de rafraîchissement, non essayé.
+  plus tôt (1 h chez Google), et oauth2-proxy transmet alors un **jeton expiré** sans rien dire
+  (essai du juge : jeton de 20 s transmis 7 s après son expiration). Deux protections ensemble :
+  1. `cookie_expire` sous la durée réelle du jeton : à la 1re vraie connexion, décoder le jeton reçu
+     par l'appli, calculer `exp − iat`, retirer 10 min, et l'écrire dans `docs/DEPLOIEMENT.md` ;
+  2. l'appli refuse un jeton expiré par un 401, et le proxy relance la connexion (Nginx et Caddy
+     ci-dessus), ce qui couvre une durée mal réglée.
+  Les reconnexions se font souvent sans rien taper, la session chez le fournisseur étant ouverte.
+  `cookie_refresh` avec un jeton de rafraîchissement : non essayé.
 - **Le MFA n'est pas vérifié par oauth2-proxy** (il ne lit pas `amr`). Il s'impose chez le
   fournisseur : validation en deux étapes obligatoire dans Google Workspace, accès conditionnel
   dans Microsoft Entra, règle « MFA » d'une application Cloudflare Access. Avec un compte Google
@@ -252,10 +275,12 @@ Notes :
 - **Le rôle n'est pas dans le jeton** de Google : l'appli tire le rôle de sa propre liste (table
   ou fichier d'admins, par `sub` ou par courriel avec `email_verified`), en plus de la liste
   d'oauth2-proxy.
-- Essais : cookie `__Host-admin` accepté par Chromium (`Secure`, `Path=/`, `SameSite=Lax`) ; avec
-  un jeton de 20 s et `cookie_expire = "15s"`, une requête à 25 s repasse par la connexion et
-  l'appli reçoit un jeton neuf (20 s restantes), jamais un jeton expiré ; PKCE envoyé
-  (`code_challenge_method=S256`) ; `rd=//evil.com/x` ramène sur `/` de l'admin, pas ailleurs.
+- Essais : cookie `__Host-admin` accepté par Chromium (`Secure`, `Path=/`, `SameSite=Lax`) ; jeton
+  de 20 s avec `cookie_expire = "15s"` : nouvelle connexion à 25 s ; jeton de 20 s avec
+  `cookie_expire = "50m"` et une appli qui refuse les jetons expirés (`fausse_appli.py PORT
+  --refuser-expire`) : 401, nouvelle connexion, jeton neuf, page affichée (Nginx et Caddy) ; PKCE
+  envoyé (`code_challenge_method=S256`) ; `//evil.com/x` et `rd=https://evil.com/` ramènent sur `/`
+  de l'admin, pas ailleurs.
 
 ## Caddy
 
@@ -277,6 +302,12 @@ Certificat automatique. Pas de limite de requêtes dans le paquet officiel (modu
 	}
 }
 
+(connexion) {
+	request_header X-Auth-Request-Redirect {http.request.orig_uri}
+	rewrite * /oauth2/start
+	reverse_proxy 127.0.0.1:4180
+}
+
 exemple.ml {
 	import entetes
 	encode zstd gzip
@@ -294,9 +325,11 @@ admin.exemple.ml {
 	header X-Robots-Tag "noindex"
 	header Cache-Control "no-store"
 
-	# pages de connexion de la porte d'identité
+	# pages de connexion de la porte d'identité ; l'adresse de retour ne vient jamais du visiteur
 	handle /oauth2/* {
-		reverse_proxy 127.0.0.1:4180
+		reverse_proxy 127.0.0.1:4180 {
+			header_up -X-Auth-Request-Redirect
+		}
 	}
 
 	# tout le reste : identité vérifiée d'abord
@@ -304,20 +337,27 @@ admin.exemple.ml {
 		forward_auth 127.0.0.1:4180 {
 			uri /oauth2/auth
 			copy_headers Authorization
-			# sans session : droit vers la connexion du fournisseur
+			# sans session : droit vers la connexion du fournisseur, retour par un en-tête
 			@refuse status 401
 			handle_response @refuse {
-				redir * /oauth2/start?rd={http.request.uri}
+				import connexion
 			}
 		}
-		reverse_proxy 127.0.0.1:8000
+		reverse_proxy 127.0.0.1:8000 {
+			# jeton expiré (401 de l'appli) : nouvelle connexion ; 403 pour « pas admin »
+			@expire status 401
+			handle_response @expire {
+				import connexion
+			}
+		}
 	}
 }
 ```
 
 Résultats : `/ADMIN`, `/api/admin`, `/\admin`, `/api\admin`, `/%5Capi%5Cadmin` → 404 ; en-tête
-injecté par `%0d%0a` → absent ; dans Chromium, retour sur la page demandée avec le jeton et ses
-paramètres ; porte arrêtée → 502.
+injecté par `%0d%0a` → absent ; `X-Auth-Request-Redirect` envoyé par le visiteur → ignoré ; dans
+Chromium, retour sur `/admin/tableau?a=1&b=2` complet avec le jeton ; jeton expiré : 401 de l'appli
+puis jeton neuf ; porte arrêtée → 502.
 
 ## Cloudflare Tunnel (aucun port ouvert)
 
